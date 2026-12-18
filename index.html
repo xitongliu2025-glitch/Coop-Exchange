@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coop Exchange</title>
+<meta name="claude:search" content="A beginner-friendly stock market farming game where every cute chicken is a real stock from the US or Singapore market, such as Apple, Nvidia, Tesla, Coca-Cola, DBS, OCBC, Singtel and the S&amp;P 500 ETF. Players ring the opening bell, buy and sell shares with trading fees, collect eggs as dividends, take ten short Farm School lessons with quizzes, complete missions and follow a tracker of real market news. A pastel cartoon barnyard follows the sun across the trading day and turns to night at the close, and a portfolio donut shows how diversified the flock is. Also known as a stock market simulator, investing education game or idle farm trading game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4d35e,#141a2c);--panel:light-dark(#fffdf6,#1f2639);--soft:light-dark(#fff4d9,#272d44);--ink:light-dark(#2a1b12,#f3ecdf);--mute:light-dark(#6b5848,#b3ab9f);--line:light-dark(#ecdcb6,#343c56);--red:#c2412f;--up:light-dark(#1d7a38,#62d68e);--down:light-dark(#c0261c,#ff7f70);--hd:'Lilita One',Impact,system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(14px,2.6vw,32px);padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:var(--hd);font-weight:400;line-height:1.05;margin:0}
+button{font:inherit;font-weight:800;min-height:44px;border-radius:12px;border:0;cursor:pointer;padding:0 16px;color:inherit}
+button:focus-visible,a:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+button:disabled{opacity:.45;cursor:not-allowed}
+.up{color:var(--up)}.dn{color:var(--down)}
+.card{background:var(--panel);border-radius:20px;overflow:hidden;box-shadow:0 2px 0 var(--line),0 10px 30px rgba(60,30,0,.12)}
+.pill{display:flex;flex-wrap:wrap;gap:6px}
+.pill button{background:var(--line);min-height:40px;padding:0 12px}
+.pill button[aria-pressed=true]{background:var(--red);color:#fff}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--red);color:#fff7ea}
+header .wrap{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:end;justify-content:space-between}
+header h1{font-size:clamp(34px,6vw,52px);display:flex;align-items:center;gap:10px}
+header h1 svg{width:clamp(48px,7vw,68px);flex:none;filter:drop-shadow(0 4px 0 rgba(0,0,0,.15))}
+header p{margin:6px 0 0;max-width:48ch;opacity:.92}
+.stats{display:flex;flex-wrap:wrap;gap:8px 22px}
+.stat{background:rgba(255,255,255,.14);border-radius:14px;padding:6px 14px}
+.stat b{display:block;font-family:var(--hd);font-weight:400;font-size:clamp(22px,3vw,30px);line-height:1.1}
+.stat span{font-size:13px;opacity:.85}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;width:100%}
+.chip{background:rgba(0,0,0,.2);border-radius:99px;padding:4px 12px;font-size:13px;font-weight:700}
+.chip i{display:inline-block;width:9px;height:9px;border-radius:50%;background:#999;margin-right:6px}
+.chip.on i{background:#6cf09a;box-shadow:0 0 0 3px rgba(108,240,154,.3)}
+.bonus{background:#2a1b12;color:#fff2d6;display:none}
+.bonus.show{display:block}
+.bonus .wrap{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.bonus button{background:#f4d35e;color:#2a1b12}
+</style>
+<header class="band">
+  <div class="wrap">
+    <div>
+      <h1><span id="logoHen"></span>Coop Exchange</h1>
+      <p>Learn how the stock market works by raising a flock. Every chicken is a real stock from the US or Singapore.</p>
+    </div>
+    <div class="stats">
+      <div class="stat"><b id="sCash">$0</b><span>Cash</span></div>
+      <div class="stat"><b id="sWorth">$0</b><span id="sWorthCh">Net worth</span></div>
+      <div class="stat"><b id="sDay">1</b><span>Farm day</span></div>
+      <div class="stat"><b id="sLes">0/10</b><span>Lessons</span></div>
+      <div class="stat"><b id="sStreak">0</b><span>Daily streak</span></div>
+    </div>
+    <div class="chips" id="chips"></div>
+  </div>
+</header>
+<div class="bonus band" id="bonus" style="padding-block:12px">
+  <div class="wrap"><div id="bonusTxt"></div><button id="bonusBtn" type="button">Collect feed delivery</button></div>
+</div>
+
+<style>
+main .wrap{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:920px){main .wrap{grid-template-columns:minmax(0,1fr)}}
+.tape{background:#1b1410;color:#ffd75e;font:700 15px/40px ui-monospace,Menlo,monospace;white-space:nowrap;overflow:hidden;border-bottom:4px solid #5a3a22}
+.tape div{display:inline-block;padding-left:100%;animation:scroll 60s linear infinite}
+.tape s{text-decoration:none;margin-right:26px}
+@keyframes scroll{to{transform:translateX(-100%)}}
+.scene{position:relative;aspect-ratio:16/9;min-height:280px;--sky1:#8ad4ff;--sky2:#fdf1ff;--grass:#93d86f;--grass2:#7fca5e;--hill1:#7ccd65;--hill2:#b6e89a}
+.scene.dusk{--sky1:#ff9f8a;--sky2:#ffe1b8;--hill2:#c7dd8f}
+.scene.night{--sky1:#18204d;--sky2:#4a4f8f;--grass:#3e7350;--grass2:#356545;--hill1:#2f5e45;--hill2:#3c6a5a}
+.scene svg.bg{position:absolute;inset:0;width:100%;height:100%}
+.scene .sun,.scene.night .moon,.scene.night .stars{opacity:1}.scene .moon,.scene.night .sun,.scene .stars{opacity:0}
+.scene .sun,.scene .moon,.scene .stars{transition:opacity .8s}
+.scene .tint{opacity:0;transition:opacity .8s}.scene.night .tint{opacity:.38}.scene.night .cloud{opacity:.35}
+.cloud{animation:drift 60s linear infinite}.cloud.c2{animation-duration:85s;animation-delay:-30s}
+@keyframes drift{from{transform:translateX(-220px)}to{transform:translateX(900px)}}
+.twinkle{animation:tw 2.2s ease-in-out infinite}.twinkle:nth-child(odd){animation-delay:-1.1s}
+@keyframes tw{0%,100%{opacity:.35}50%{opacity:1}}
+.yard{position:absolute;inset:0}
+.hen{position:absolute;width:clamp(60px,13%,116px);transition:left 2.4s ease-in-out,top 2.4s ease-in-out;transform:translate(-50%,-100%)}
+.hen svg{display:block;width:100%}
+.hen.l svg{transform:scaleX(-1)}
+.bob{animation:bob 1.4s ease-in-out infinite;transform-origin:50% 100%}
+@keyframes bob{0%,100%{transform:translateY(0) scale(1,1)}50%{transform:translateY(-4px) scale(.97,1.04)}}
+.hen.hop .bob{animation:hop .5s ease-out}
+@keyframes hop{0%{transform:translateY(0)}40%{transform:translateY(-14px) scale(1.06,.95)}100%{transform:translateY(0)}}
+.hen.sleep .bob{animation:none}
+.hen.sleep::after{content:'z z';position:absolute;right:-6px;top:-10px;font-family:var(--hd);font-size:15px;color:#fff;animation:zz 2.4s ease-in-out infinite}
+@keyframes zz{0%,100%{opacity:.3;transform:translateY(0)}50%{opacity:1;transform:translateY(-5px)}}
+.hen .tag{position:absolute;left:50%;bottom:-4px;transform:translateX(-50%);background:rgba(255,255,255,.85);color:#2a1b12;font:800 11px/1 Nunito,sans-serif;padding:3px 6px;border-radius:99px;white-space:nowrap}
+.pop{position:absolute;width:22px;transform:translate(-50%,-100%);animation:pop 1.1s ease-out forwards;pointer-events:none}
+@keyframes pop{0%{opacity:0;margin-top:0}20%{opacity:1}100%{opacity:0;margin-top:-46px}}
+.closedSign{position:absolute;left:50%;top:12%;transform:translateX(-50%);background:#fff4f6;color:#7a3045;font-family:var(--hd);font-size:clamp(16px,2.6vw,24px);padding:6px 20px;border-radius:99px;border:4px solid #ff8fa3;display:none;white-space:nowrap}
+.scene.night .closedSign{display:block}
+.empty{position:absolute;left:50%;top:70%;transform:translate(-50%,-50%);background:rgba(255,255,255,.9);color:#2a1b12;border-radius:14px;padding:8px 14px;font-weight:800;text-align:center;display:none}
+.ctrl{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:14px 16px;border-top:4px solid #5a3a22}
+.bell{background:var(--red);color:#fff;font-size:17px;padding:0 22px}
+.clock{font-family:var(--hd);font-size:24px;min-width:5.5ch}
+.prog{flex:1 1 140px;height:12px;background:var(--line);border-radius:9px;overflow:hidden}
+.prog div{height:100%;width:0;background:var(--red);transition:width .4s}
+.basket{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:12px 16px;background:var(--soft)}
+.basket b{font-family:var(--hd);font-weight:400;font-size:24px}
+.basket button{background:#f4d35e;color:#2a1b12}
+.coach{display:flex;gap:12px;align-items:flex-start;padding:12px 16px;border-top:1px solid var(--line)}
+.coach svg{width:52px;flex:none}
+.coach p{margin:0;font-size:15px}
+.coach b{font-family:var(--hd);font-weight:400;font-size:17px;display:block}
+</style>
+<main class="band">
+  <div class="wrap">
+    <div class="leftcol">
+    <section class="card" aria-label="Farm">
+      <div class="tape" aria-hidden="true"><div id="tape"></div></div>
+      <div class="scene night" id="scene">
+        <svg class="bg" viewBox="0 0 800 450" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+          <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--sky1)"/><stop offset="1" style="stop-color:var(--sky2)"/></linearGradient></defs>
+          <rect width="800" height="450" fill="url(#sky)"/>
+          <g class="stars" fill="#fff8d6"><circle class="twinkle" cx="90" cy="40" r="2"/><circle class="twinkle" cx="210" cy="80" r="1.5"/><circle class="twinkle" cx="330" cy="30" r="2.2"/><circle class="twinkle" cx="470" cy="70" r="1.6"/><circle class="twinkle" cx="560" cy="28" r="2"/><circle class="twinkle" cx="770" cy="120" r="1.5"/><circle class="twinkle" cx="400" cy="118" r="1.3"/><circle class="twinkle" cx="150" cy="130" r="1.4"/></g>
+          <g class="sun" id="sunG" style="transition:transform 1.2s linear"><circle cx="690" cy="80" r="56" fill="#fff4a8" opacity=".5"/><circle cx="690" cy="80" r="38" fill="#ffd84d"/><path d="M675 78 q5 -6 10 0 M695 78 q5 -6 10 0" stroke="#7a4a12" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M682 90 q8 8 16 0" stroke="#7a4a12" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="671" cy="88" rx="5" ry="3" fill="#ff9e7a"/><ellipse cx="709" cy="88" rx="5" ry="3" fill="#ff9e7a"/></g>
+          <g class="moon"><circle cx="690" cy="80" r="34" fill="#fff6d0"/><path d="M676 80 q5 4 10 0 M694 80 q5 4 10 0" stroke="#8a7a50" stroke-width="2.5" fill="none" stroke-linecap="round"/><ellipse cx="674" cy="90" rx="4" ry="2.5" fill="#ffc2b0"/><ellipse cx="706" cy="90" rx="4" ry="2.5" fill="#ffc2b0"/></g>
+          <g class="cloud" fill="#fff"><circle cx="120" cy="70" r="20"/><circle cx="145" cy="60" r="26"/><circle cx="175" cy="72" r="20"/><rect x="100" y="70" width="95" height="22" rx="11"/></g>
+          <g class="cloud c2" fill="#fff"><circle cx="420" cy="50" r="15"/><circle cx="440" cy="42" r="20"/><circle cx="462" cy="52" r="15"/><rect x="405" y="50" width="72" height="17" rx="8"/></g>
+          <path d="M-20 240 Q120 150 280 220 Q420 140 580 210 Q700 160 820 200 V300 H-20Z" fill="var(--hill2)"/>
+          <path d="M-20 270 Q180 210 400 258 Q600 215 820 250 V330 H-20Z" fill="var(--hill1)"/>
+          <rect y="268" width="800" height="182" fill="var(--grass)"/>
+          <path d="M0 305 Q400 282 800 310 V450 H0Z" fill="var(--grass2)" opacity=".55"/>
+          <!-- barn -->
+          <ellipse cx="160" cy="296" rx="128" ry="12" fill="#000" opacity=".12"/>
+          <rect x="62" y="150" width="196" height="144" rx="14" fill="#ef5d55"/>
+          <rect x="62" y="150" width="34" height="144" rx="14" fill="#d84a44"/>
+          <path d="M44 162 Q160 40 276 162 Q262 170 250 160 Q160 70 70 160 Q58 170 44 162Z" fill="#a83a3a"/>
+          <path d="M70 160 Q160 70 250 160Z" fill="#ef5d55"/>
+          <circle cx="160" cy="122" r="24" fill="#fff4e0"/><path d="M160 133 C146 124 148 110 156 112 C158 112 160 115 160 117 C160 115 162 112 164 112 C172 110 174 124 160 133Z" fill="#ff7b8f"/>
+          <rect x="116" y="198" width="88" height="96" rx="10" fill="#c9453f" stroke="#fff4e0" stroke-width="6"/>
+          <path d="M120 202 L200 290 M200 202 L120 290" stroke="#fff4e0" stroke-width="5" stroke-linecap="round"/>
+          <!-- silo -->
+          <rect x="268" y="160" width="44" height="134" rx="8" fill="#dfe6ee"/><rect x="268" y="160" width="14" height="134" rx="7" fill="#c6cfda"/>
+          <path d="M266 162 Q290 120 314 162Z" fill="#8fb3d9"/>
+          <!-- coop -->
+          <ellipse cx="660" cy="302" rx="88" ry="10" fill="#000" opacity=".12"/>
+          <rect x="592" y="226" width="136" height="72" rx="10" fill="#ffd979"/><rect x="592" y="226" width="26" height="72" rx="10" fill="#f4c55d"/>
+          <path d="M578 232 Q660 168 742 232 Q660 196 578 232Z" fill="#ff8fa3"/><path d="M578 232 Q660 168 742 232" stroke="#e8708a" stroke-width="6" fill="none" stroke-linecap="round"/>
+          <path d="M640 298 V264 a17 17 0 0 1 34 0 V298Z" fill="#8a5a3a"/>
+          <path d="M707 256 C699 251 700 243 705 244 C706 244 707 246 707 247 C707 246 708 244 709 244 C714 243 715 251 707 256Z" fill="#ff7b8f"/>
+          <path d="M640 298 L606 330 L622 330 L656 298Z" fill="#d6a46a"/>
+          <!-- fence -->
+          <g fill="#fffaf0"><rect x="330" y="250" width="252" height="7" rx="3"/><rect x="330" y="268" width="252" height="7" rx="3"/>
+          <rect x="338" y="238" width="10" height="46" rx="5"/><rect x="398" y="238" width="10" height="46" rx="5"/><rect x="458" y="238" width="10" height="46" rx="5"/><rect x="518" y="238" width="10" height="46" rx="5"/><rect x="572" y="238" width="10" height="46" rx="5"/></g>
+          <!-- flowers -->
+          <g><circle cx="40" cy="330" r="5" fill="#ff8fa3"/><circle cx="40" cy="330" r="2" fill="#ffd84d"/><circle cx="300" cy="350" r="5" fill="#fff"/><circle cx="300" cy="350" r="2" fill="#ffd84d"/><circle cx="560" cy="345" r="5" fill="#c9a8ff"/><circle cx="560" cy="345" r="2" fill="#fff"/><circle cx="760" cy="335" r="5" fill="#ff8fa3"/><circle cx="760" cy="335" r="2" fill="#ffd84d"/><circle cx="200" cy="420" r="5" fill="#c9a8ff"/><circle cx="200" cy="420" r="2" fill="#fff"/><circle cx="640" cy="425" r="5" fill="#fff"/><circle cx="640" cy="425" r="2" fill="#ffd84d"/><circle cx="100" cy="400" r="4" fill="#ffd84d"/><circle cx="720" cy="400" r="4" fill="#ff8fa3"/></g>
+          <!-- feed trough -->
+          <rect x="360" y="402" width="120" height="22" rx="10" fill="#c98b52"/><rect x="366" y="402" width="108" height="8" rx="4" fill="#ffd84d"/>
+          <rect class="tint" width="800" height="450" fill="#0d1240"/>
+        </svg>
+        <div class="closedSign">Market closed · the flock is sleeping</div>
+        <div class="yard" id="yard"></div>
+        <div class="empty" id="emptyYard">Your yard is empty.<br>Ring the bell, then buy a chicken.</div>
+      </div>
+      <div class="ctrl">
+        <button class="bell" id="bell" type="button">Ring the opening bell</button>
+        <span class="clock" id="clock">9:30</span>
+        <div class="prog" aria-hidden="true"><div id="prog"></div></div>
+        <div class="pill" role="group" aria-label="Game speed">
+          <button type="button" id="sp1" aria-pressed="true">1×</button>
+          <button type="button" id="sp3" aria-pressed="false">3×</button>
+        </div>
+      </div>
+      <div class="basket">
+        <svg width="26" height="32" viewBox="0 0 26 32" aria-hidden="true"><ellipse cx="13" cy="18" rx="11" ry="13" fill="#fff6e3" stroke="#d6b98a" stroke-width="2"/></svg>
+        <div><b id="eggs">0</b> eggs in the basket <span style="color:var(--mute);font-size:14px">(each egg is $0.50 of dividends)</span></div>
+        <button id="sellEggs" type="button">Cash in eggs</button>
+      </div>
+      <div class="coach" aria-live="polite">
+        <span id="coachHen"></span>
+        <p><b>Farmer Penny says</b><span id="coach">Welcome! Start with Lesson 1 in Farm School below, then ring the opening bell.</span></p>
+      </div>
+    </section>
+    <section class="card pf" aria-label="My flock">
+      <h2>My flock</h2>
+      <div class="pfgrid">
+        <svg id="donut" viewBox="0 0 120 120" aria-hidden="true"></svg>
+        <div>
+          <div class="dv"><b id="dvLabel">Just getting started</b><div class="meter"><div id="dvBar"></div></div><span id="dvTxt"></span></div>
+          <ul id="legend"></ul>
+        </div>
+      </div>
+      <ul id="hold"></ul>
+    </section>
+    </div>
+
+<style>
+.leftcol{display:grid;gap:20px}
+.pf{padding:16px}
+.pf h2{font-size:26px;margin-bottom:10px}
+.pfgrid{display:grid;grid-template-columns:150px minmax(0,1fr);gap:16px;align-items:center}
+@media(max-width:480px){.pfgrid{grid-template-columns:110px minmax(0,1fr)}}
+#donut{width:100%}
+.dv b{font-family:var(--hd);font-weight:400;font-size:20px}
+.dv span{font-size:13px;color:var(--mute)}
+.meter{height:10px;background:var(--line);border-radius:9px;overflow:hidden;margin:4px 0}
+.meter div{height:100%;width:0;border-radius:9px;transition:width .5s,background .5s}
+#legend{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;font-weight:700}
+#legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
+#hold{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:6px}
+#hold li{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:2px 10px;align-items:center;background:var(--soft);border-radius:12px;padding:6px 10px;font-size:14px}
+#hold li svg{width:36px;grid-row:span 2}
+#hold .w{grid-column:2/-1;height:6px;background:var(--line);border-radius:9px;overflow:hidden}
+#hold .w div{height:100%}
+</style>
+
+<style>
+.mkt .top{padding:14px 16px 8px;display:grid;gap:10px}
+.mkt h2{font-size:28px}
+.mkt .sub{color:var(--mute);font-size:14px;margin:0}
+.qty{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px;font-weight:800}
+#rows{max-height:520px;overflow:auto;border-top:1px solid var(--line)}
+.row{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:8px 16px;border-bottom:1px solid var(--line);cursor:pointer}
+.row.sel{background:var(--soft)}
+.row .nm{font-weight:800;line-height:1.2}
+.row .nm small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.row .px{text-align:right;font-family:var(--hd);font-size:19px;line-height:1.1}
+.row .px small{display:block;font-family:Nunito,sans-serif;font-weight:800;font-size:13px}
+.row .act{grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row .act span{flex:1;font-size:13px;color:var(--mute);min-width:9ch}
+.row .act button{min-height:40px;padding:0 14px}
+.buy{background:var(--up);color:#fff!important}
+:root[data-theme=dark] .buy{color:#0e2416!important}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .buy{color:#0e2416!important}}
+.sell{background:var(--line)}
+.risk{display:inline-block;font-size:12px;font-weight:800;border-radius:99px;padding:1px 8px;margin-left:4px;vertical-align:1px}
+.r1{background:#d6f5dc;color:#1d5a2c}.r2{background:#fff0b8;color:#6b5000}.r3{background:#ffd9d0;color:#8a2416}
+.info{padding:14px 16px 16px;border-top:4px solid #5a3a22;display:grid;gap:8px}
+.info h3{font-size:22px}
+.info p{margin:0}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.facts div{background:var(--soft);border-radius:12px;padding:8px 10px;font-size:13px;color:var(--mute)}
+.facts b{display:block;font-family:var(--hd);font-weight:400;font-size:19px;color:var(--ink)}
+canvas{display:block;width:100%}
+</style>
+    <aside class="card mkt" aria-label="Market">
+      <div class="top">
+        <h2>The flock market</h2>
+        <p class="sub">16 real stocks. Tap one to learn what the company does. Every order costs a $1 fee, like a real broker.</p>
+        <div class="pill" id="mf" role="group" aria-label="Filter stocks"></div>
+        <div class="qty">Order size <span class="pill" id="qty" role="group" aria-label="Order size"></span></div>
+      </div>
+      <div id="rows"></div>
+      <div class="info" id="info"></div>
+    </aside>
+  </div>
+</main>
+
+<style>
+.school .wrap{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:920px){.school .wrap{grid-template-columns:minmax(0,1fr)}}
+.school .card{padding:16px}
+.school h2{font-size:clamp(26px,3.4vw,34px)}
+.school .sub{color:var(--mute);font-size:14px;margin:4px 0 12px}
+.bar{height:12px;background:var(--line);border-radius:9px;overflow:hidden;margin-bottom:14px}
+.bar div{height:100%;background:var(--up);width:0;transition:width .4s}
+#lessons{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:10px}
+.lc{background:var(--soft);border-radius:14px;padding:12px;display:grid;grid-template-columns:44px minmax(0,1fr);gap:2px 10px;text-align:left;min-height:86px;align-content:center;border:3px solid transparent;transition:transform .15s}
+.lc:hover{transform:translateY(-2px)}
+.lc .lh{grid-row:span 2;width:44px}.lc .lh svg{width:44px;display:block}
+.lc.done{border-color:var(--up)}
+.lc.next{border-color:var(--red)}
+.lc b{font-family:var(--hd);font-weight:400;font-size:18px;line-height:1.15}
+.lc span{font-size:13px;color:var(--mute);font-weight:700}
+.lc.done span{color:var(--up)}
+#missions{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+#missions li{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:12px;background:var(--soft);font-size:15px}
+#missions li i{width:24px;height:24px;border-radius:50%;border:3px solid var(--line);flex:none;font-style:normal;display:grid;place-items:center;font-size:13px;font-weight:800}
+#missions li.ok i{background:var(--up);border-color:var(--up);color:#fff}
+#missions li em{margin-left:auto;font-style:normal;font-weight:800;color:var(--mute);font-size:13px;white-space:nowrap}
+#missions li.ok{opacity:.7}
+</style>
+<section class="band school" style="padding-top:0" id="schoolSec">
+  <div class="wrap">
+    <div class="card">
+      <h2>Farm School</h2>
+      <p class="sub">Ten two-minute lessons. Pass each quiz to earn $50 for your farm.</p>
+      <div class="bar"><div id="lesBar"></div></div>
+      <div id="lessons"></div>
+    </div>
+    <div class="card">
+      <h2>Missions</h2>
+      <p class="sub">Each one practises a real investing idea. Rewards are paid automatically.</p>
+      <ul id="missions"></ul>
+    </div>
+  </div>
+</section>
+
+<style>
+.news .card{padding:16px}
+.news h2{font-size:clamp(26px,3.4vw,34px)}
+.news .sub{margin:4px 0 12px;color:var(--mute);font-size:14px}
+#nf{margin-bottom:12px}
+#news{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:10px}
+#news li{background:var(--soft);border-radius:14px;padding:12px 14px;display:grid;gap:6px;align-content:start}
+#news .top{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;font-weight:800}
+#news .tk{display:inline-flex;align-items:center;gap:4px;background:var(--panel);border-radius:99px;padding:2px 8px 2px 4px}
+#news .tk svg{width:24px}
+#news .dt{color:var(--mute);margin-left:auto}
+#news .dt.up{color:var(--up)}#news .dt.dn{color:var(--down)}
+#news .h{font-size:16px;line-height:1.4}
+#news a{color:var(--ink);font-size:13px;font-weight:700}
+#news .mine{background:#f4d35e;color:#2a1b12;border-radius:99px;padding:2px 8px}
+</style>
+<section class="band news" id="newsSec" style="padding-top:0">
+  <div class="wrap card">
+    <h2>Real market news</h2>
+    <p class="sub">Real headlines about stocks in the game, gathered December 18, 2026. Ask Claude in the chat to refresh them. Not investment advice.</p>
+    <div class="pill" id="nf" role="group" aria-label="Filter news"></div>
+    <ul id="news"></ul>
+  </div>
+</section>
+
+<style>
+.lower .wrap{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:920px){.lower .wrap{grid-template-columns:minmax(0,1fr)}}
+.lower .card{padding:16px}
+.lower h2{font-size:26px;margin-bottom:8px}
+#log{list-style:none;margin:0;padding:0;max-height:320px;overflow:auto}
+#log li{padding:8px 0;border-top:1px solid var(--line);font-size:15px}
+#log li b{font-family:var(--hd);font-weight:400;margin-right:6px}
+.sync summary{font-weight:800;cursor:pointer;min-height:36px}
+.sync p{font-size:14px;color:var(--mute);margin:6px 0 10px}
+#syncRows{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-bottom:10px}
+#syncRows label{font-size:13px;font-weight:800;display:grid;gap:2px}
+#syncRows input{font:inherit;font-size:16px;padding:8px;border-radius:10px;border:2px solid var(--line);background:var(--panel);color:var(--ink);width:100%}
+.reset{margin-top:12px;background:var(--line)}
+</style>
+<section class="band lower" style="padding-top:0">
+  <div class="wrap">
+    <div class="card">
+      <h2>Farm diary</h2>
+      <ul id="log"></ul>
+    </div>
+    <div class="card">
+      <h2>Net worth by day</h2>
+      <canvas id="worth" height="110"></canvas><p id="wEmpty" style="margin:0;color:var(--mute);font-size:14px">Finish a trading day to start your chart.</p>
+      <details class="sync" id="syncBox" style="margin-top:12px">
+        <summary>Set real prices</summary>
+        <p>Starting prices are real quotes from November and December 2026 (dates shown). Type today's prices from your broker app to update the flock. Singapore prices are shown in US$ at about 0.77 per S$.</p>
+        <div id="syncRows"></div>
+        <button type="button" id="syncBtn" class="buy">Apply real prices</button>
+      </details>
+      <button class="reset" id="reset" type="button">Start a new farm</button>
+      <div id="confirmReset" style="display:none;margin-top:8px">Wipe this farm (lessons stay)? <button type="button" id="resetYes" style="background:var(--red);color:#fff">Yes, start over</button> <button type="button" id="resetNo" class="sell">Keep farming</button></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.modal{position:fixed;inset:0;background:rgba(20,12,6,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
+.modal.show{display:flex}
+.mbox{background:var(--panel);color:var(--ink);border-radius:20px;max-width:560px;width:100%;max-height:92vh;overflow:auto;padding:20px;display:grid;gap:12px}
+.mbox h3{font-size:28px}
+.mbox .k{font-size:13px;font-weight:800;color:var(--mute)}
+.mbox p{margin:0;font-size:16.5px}
+.mbox .q{background:var(--soft);border-radius:14px;padding:12px;display:grid;gap:8px}
+.mbox .q b{font-size:16px}
+.mbox .opt{background:var(--panel);border:2px solid var(--line);text-align:left;padding:10px 14px;font-weight:700}
+.mbox .opt.right{border-color:var(--up);background:light-dark(#e3f7e8,#1d3a28)}
+.mbox .opt.wrong{border-color:var(--down)}
+.mbox .fb{font-weight:700}
+.mbox .row2{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(120px);opacity:0;visibility:hidden;background:#2a1b12;color:#fff2d6;padding:12px 18px;border-radius:14px;font-weight:800;z-index:60;transition:transform .35s;max-width:90vw;text-align:center}
+.toast.show{transform:translateX(-50%) translateY(0);opacity:1;visibility:visible}
+.conf{position:fixed;top:-12px;width:10px;height:14px;border-radius:3px;z-index:70;pointer-events:none;animation:fall 1.6s ease-in forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(540deg);opacity:.2}}
+</style>
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mT"><div class="mbox" id="mbox"></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const FX=.77,FEE=1,EGG=.5,T=40,KEY='coopx-v3';
+const B=[
+ {id:'AAPL',name:'Apple',sec:'Tech',mkt:'US',ex:'Nasdaq',p:341.21,asof:'Dec 11',vol:.017,beta:1.1,y:.004,c:['#f6f6f8','#d9dbe2','#aeb2bd'],d:'Makes iPhones, Macs and services like the App Store. A huge, very profitable company, fairly steady for a tech stock.'},
+ {id:'MSFT',name:'Microsoft',sec:'Tech',mkt:'US',ex:'Nasdaq',p:452.91,asof:'Dec 10',vol:.016,beta:1.1,y:.008,c:['#a8ecd6','#6fd3b3','#3aa98a'],d:'Makes Windows and Office, and rents computing power to businesses through its Azure cloud.'},
+ {id:'NVDA',name:'Nvidia',sec:'Tech',mkt:'US',ex:'Nasdaq',p:186.64,asof:'mid-Nov',vol:.03,beta:1.7,y:.0003,c:['#b4e27a','#86c43f','#5a9a22'],d:'Designs the chips that power most AI. Fast growth, and big price swings to match.'},
+ {id:'GOOG',name:'Alphabet (Google)',sec:'Tech',mkt:'US',ex:'Nasdaq',p:264.80,asof:'Dec 11',vol:.02,beta:1.2,y:.003,c:['#a6daff','#6fbaf0','#3f8bcc'],d:'Owns Google Search, YouTube and Android. Most of its money comes from ads.'},
+ {id:'META',name:'Meta',sec:'Tech',mkt:'US',ex:'Nasdaq',p:657.72,asof:'Dec 15',vol:.025,beta:1.3,y:.003,c:['#b9c6ff','#8b9cf2','#5b6bd0'],d:'Owns Facebook, Instagram and WhatsApp, and earns mainly from advertising.'},
+ {id:'AMZN',name:'Amazon',sec:'Consumer',mkt:'US',ex:'Nasdaq',p:252.39,asof:'Dec 11',vol:.02,beta:1.3,y:0,c:['#ffc98a','#f5a54a','#c97a22'],d:'Online shopping plus AWS, a giant cloud business. It pays no dividend, so this chicken never lays.'},
+ {id:'TSLA',name:'Tesla',sec:'Consumer',mkt:'US',ex:'Nasdaq',p:372.26,asof:'Dec 15',vol:.04,beta:2,y:0,c:['#cfc8ec','#aaa1d8','#8177bd'],d:'Makes electric cars and batteries. Its price leans heavily on hopes for the future, so it swings a lot. No dividend.'},
+ {id:'KO',name:'Coca-Cola',sec:'Consumer',mkt:'US',ex:'NYSE',p:94.18,asof:'Dec 11',vol:.01,beta:.5,y:.026,c:['#f7c189','#e39a55','#b06c32'],d:'Sells drinks in more than 200 countries. A classic steady stock that has paid dividends for decades.'},
+ {id:'MCD',name:"McDonald's",sec:'Consumer',mkt:'US',ex:'NYSE',p:282.55,asof:'Dec 9',vol:.011,beta:.6,y:.027,c:['#fff1a8','#f7d85c','#d4ac1c'],d:'The biggest burger chain in the world. Much of its money is rent from franchise owners. Steady dividends.'},
+ {id:'DIS',name:'Disney',sec:'Consumer',mkt:'US',ex:'NYSE',p:131.96,asof:'Dec 15',vol:.017,beta:1.1,y:.01,c:['#ffc4dc','#ff9cc2','#e06b9c'],d:'Theme parks, movies and the Disney+ streaming service.'},
+ {id:'JPM',name:'JPMorgan Chase',sec:'Finance',mkt:'US',ex:'NYSE',p:302.90,asof:'Dec 11',vol:.015,beta:1.1,y:.022,c:['#c9d1da','#a3afbd','#6f7d8e'],d:'The biggest bank in the US. It earns from loans, deposits, investing and trading.'},
+ {id:'SPY',name:'S&P 500 ETF',sec:'Fund',mkt:'US',ex:'NYSE Arca',p:754.37,asof:'Nov 13',vol:.01,beta:1,y:.011,c:['#f2c230','#d9a514','#b8860b'],d:'An ETF: one share holds a small slice of all about 500 companies in the S&P 500. The easiest way to own the whole US market.'},
+ {id:'D05',name:'DBS Group',sec:'Finance',mkt:'SG',ex:'SGX',p:+(65.85*FX).toFixed(2),asof:'Nov 26 · S$65.85',vol:.012,beta:.6,y:.045,c:['#9ff0f0','#5fd6d6','#2aa3a3'],d:"Singapore's biggest bank, known for generous dividends."},
+ {id:'O39',name:'OCBC',sec:'Finance',mkt:'SG',ex:'SGX',p:+(26.37*FX).toFixed(2),asof:'Dec 7 · S$26.37',vol:.012,beta:.6,y:.05,c:['#ffd0b8','#ffab86','#e07c52'],d:"Singapore's second-largest bank and another dividend favourite."},
+ {id:'Z74',name:'Singtel',sec:'Telecom',mkt:'SG',ex:'SGX',p:+(4.33*FX).toFixed(2),asof:'Nov 3 · S$4.33',vol:.012,beta:.5,y:.04,c:['#e8c8f5','#d09ee8','#a46cc8'],d:"Singapore's biggest telco, which also owns stakes in telcos around the region. A low share price, so buy in bigger lots."},
+ {id:'C38U',name:'CapitaLand Integrated Commercial Trust',sec:'Real estate',mkt:'SG',ex:'SGX',p:+(2.24*FX).toFixed(2),asof:'Dec 3 · S$2.24',vol:.01,beta:.4,y:.05,c:['#d9b99b','#b98f6a','#8a6040'],d:'A REIT: it owns malls and offices in Singapore and pays out most of the rent it collects to unit holders.'}
+];
+const BY=Object.fromEntries(B.map(b=>[b.id,b]));
+const EV=[
+ {h:'The central bank holds interest rates steady. Calm across the coop.',m:.002},
+ {h:'Inflation comes in hotter than expected. Most stocks dip.',m:-.006},
+ {h:'AI excitement lifts chipmakers and big tech.',fx:{NVDA:.008,Tech:.003}},
+ {h:'Shoppers spend big this holiday season. Consumer stocks rise.',fx:{Consumer:.004}},
+ {h:'Banks report strong profits.',fx:{Finance:.004}},
+ {h:'Interest rates jump. Property trusts and telcos slip.',fx:{'Real estate':-.005,Telecom:-.003},m:-.002},
+ {h:'A strong jobs report lifts the whole market.',m:.005},
+ {h:'Big tech sell-off as investors take profits.',fx:{Tech:-.006,TSLA:-.006}},
+ {h:'Nervous day: investors move into steady dividend payers.',fx:{KO:.003,MCD:.003,D05:.002,O39:.002,Z74:.002},m:-.002},
+ {h:'Volatility spikes. Expect big swings today.',volx:1.9},
+ {h:'Quiet trading day. Prices drift sideways.'},
+ {h:'Asian markets rally. Singapore stocks perk up.',fx:{SG:.004}},
+ {h:'Electric-car price war heats up.',gap:{TSLA:-.04}},
+ {h:'Streaming subscribers surge.',gap:{DIS:.03}}
+];
+const N=[
+ {t:['SPY','NVDA'],d:'Dec 16',s:1,h:"Stocks bounce back, led by chipmakers, after a sell-off wiped out the Nasdaq's gains for 2026. The S&P 500 is still about 5.7% lower for December.",src:'CoinPaper',u:'https://coinpaper.com/40539/stock-market-today-s-and-p-500-rises-nasdaq-jumps-1-after-erasing-its-2026-gains'},
+ {t:['DIS'],d:'Dec 15',s:1,h:'Disney touches $134.13, a new 52-week high and its highest level since 2022.',src:'Univest',u:'https://univest.in/blogs/disney-share-price-hits-four-year-high-52-week-high-streaming-parks-december-2026'},
+ {t:['TSLA'],d:'Dec 15',s:1,h:'Tesla climbs on optimism about self-driving and EU states backing assisted driving. It is still down about 15% this year.',src:'StockStory',u:'https://stockstory.org/us/stocks/nasdaq/tsla/news/why-up-down/tesla-stock-trades-up-here-is-why-2'},
+ {t:['SPY'],d:'Dec 15',s:-1,h:'An early gain fades and the S&P 500 closes down 1.2%, with about four in five of its stocks lower.',src:'investingLive',u:'https://investinglive.com/stocks/another-day-another-fade-as-us-stocks-open-higher-then-close-on-the-lows-of-the-day/'},
+ {t:['KO'],d:'Dec 15',s:1,h:'Coca-Cola pays its $0.53 quarterly dividend to shareholders of record on December 1. Egg day in real life.',src:'CoinCentral',u:'https://coincentral.com/coca-cola-ko-stock-dips-to-94-as-howard-buffett-rejoins-the-board/'},
+ {t:['META'],d:'Dec 12',s:1,h:'Meta rises about 10% in a week when the overall market fell.',src:'24/7 Wall St.',u:'https://247wallst.com/investing/2026/12/12/meta-stock-rose-10-in-a-week-the-market-fell-time-to-take-profits/'},
+ {t:['JPM','SPY'],d:'Dec 11',s:-1,h:'The Fed raises interest rates by a quarter point and signals more hikes in 2027. Bank stocks have slipped on the hawkish outlook.',src:'24/7 Wall St.',u:'https://247wallst.com/investing/2026/12/13/jpmorgan-is-down-more-than-10-from-its-august-high-but-1000-from-five-years-ago-is-worth-more-than-2000/'},
+ {t:['GOOG'],d:'Dec 11',s:-1,h:'Alphabet closes at $264.80 after falling about 6% in a week.',src:'FinanceFeeds',u:'https://financefeeds.com/alphabet-goog-stock-265-saturday-week-ahead-after-6-percent-weekly-drop-bull-280-bear-259/'},
+ {t:['AMZN'],d:'Dec 11',s:0,h:"Amazon ends the week at $252.39 as investors weigh its huge spending on AI data centres.",src:'TradingNews',u:'https://www.tradingnews.com/news/amzn-holds-25381-as-aws-runs-39-and-the-anthropic-stake-tops-225b-270-usd-next'},
+ {t:['Z74'],d:'Dec 11',s:1,h:'Singtel pays an interim dividend of 9.0 Singapore cents per share.',src:'Simply Wall St',u:'https://simplywall.st/stock/SGX/Z74?blueprint=4880753'},
+ {t:['AAPL'],d:'Dec 10',s:-1,h:'Apple drops 3.1% to $341.43 but is still up about 25.6% this year, the best of the Magnificent Seven.',src:'FinanceFeeds',u:'https://financefeeds.com/apple-stock-drops-3-but-still-leads-the-pack/'},
+ {t:['SPY','NVDA','AAPL','MSFT'],d:'Dec 10',s:-1,h:'The S&P 500 falls 2.9% on worries about inflation and AI spending. The Dow drops nearly 1,600 points.',src:'Motley Fool',u:'https://www.fool.com/quote/NYSE/CBD/'},
+ {t:['MSFT'],d:'Dec 9',s:-1,h:'Microsoft falls 4%, its worst day since June, as AI spending worries return.',src:'Crypto Briefing',u:'https://cryptobriefing.com/microsoft-shares-fall-worst-drop-since-june/'},
+ {t:['KO'],d:'Dec 9',s:0,h:"Howard Buffett rejoins Coca-Cola's board.",src:'Journal Arta',u:'https://journalarta.com/en/2026/12/11/coca-cola-slips-0-94-as-volume-growth-meets-revenue-headwinds/'},
+ {t:['TSLA'],d:'Dec 7',s:-1,h:'Tesla and SpaceX end merger talks after failing to agree on valuation. Tesla sinks about 10% that day.',src:'Stocks Down Under',u:'https://stocksdownunder.com/tesla-stock-falls-268-price-target-china-sales/'},
+ {t:['O39','D05'],d:'Dec 7',s:-1,h:'OCBC falls 2.9% to S$26.37, the biggest drag on the Straits Times Index as Singapore bank stocks slide.',src:'Meyka',u:'https://meyka.com/blog/singapore-bank-stocks-selling-pressure-ocbc-shares/'},
+ {t:['C38U'],d:'Dec 2',s:-1,h:'CapitaLand Integrated Commercial Trust drops 3.5% and touches a 52-week low of S$2.16, with no company news behind the move.',src:'Little Big Red Dot',u:'https://littlebigreddot.com/?p=35415'},
+ {t:['NVDA'],d:'Dec',s:1,h:'Nvidia agrees to invest in Thinking Machines Lab and supply it with AI chips.',src:'Bloomberg',u:'https://www.bloomberg.com/latest/nvidia'},
+ {t:['D05'],d:'Nov 26',s:1,h:'DBS rises 0.6% to S$65.85 as Singapore shares shrug off new US tariffs.',src:'Business Times via SGP Business',u:'https://www.sgpbusiness.com/company/Dbs-Group-Holdings-Ltd/Media-Coverage/2026/November'},
+ {t:['D05'],d:'Nov 5',s:-1,h:'DBS third-quarter net profit comes in at S$2.81 billion, about 5% lower than a year earlier.',src:'DBS',u:'https://www.dbs.com/newsroom/DBS_third_quarter_net_profit_at_SGD_2_81_billion'}
+];
+const L=[
+ {t:'What is a stock?',p:['A stock, or share, is a tiny piece of ownership in a company. Big companies split themselves into millions of shares and list them on a stock exchange, so anyone can buy a piece.','In this game each chicken is one share. Own two Coca-Cola hens and you own two shares of Coca-Cola.','Owners share in the company’s success: when it grows and earns more, its shares usually become worth more.'],q:'You own one share of Apple. What do you own?',o:['A tiny piece of Apple','A loan you gave to Apple','A voucher to spend at Apple'],e:'A share is part-ownership. A loan would be a bond, which is a different thing.'},
+ {t:'Why do prices move?',p:['A stock’s price is simply the last price a buyer and a seller agreed on, so it changes all day while the market is open.','When more people want to buy than sell, the price rises. When more want to sell, it falls.','What changes their minds? Company results, news, interest rates and the mood of the whole market. The morning headline in the game nudges prices the same way.'],q:'Lots of people suddenly want to buy Nvidia and few want to sell. The price will most likely…',o:['Rise','Fall','Stay exactly the same'],e:'More eager buyers than sellers pushes the price up.'},
+ {t:'Exchanges, tickers and hours',p:['Stocks trade on exchanges. The big US ones are the New York Stock Exchange (NYSE) and Nasdaq. Singapore’s is SGX.','Every stock has a short code called a ticker: AAPL is Apple and D05 is DBS.','Exchanges open only at set times. US markets run 9:30am to 4pm New York time, which is late night to early morning in Singapore. SGX trades during the Singapore day. Check the green dots at the top of this page.'],q:'What is “MSFT”?',o:['The ticker for Microsoft','A type of bank account','The name of a stock exchange'],e:'Tickers are short codes that identify a stock on an exchange.'},
+ {t:'Dividends are the eggs',p:['Some companies pay part of their profits to shareholders in cash. That payment is a dividend.','Dividend yield compares the yearly dividend with the price. A $100 stock that pays $3 a year has a 3% yield.','Most companies pay every three months. In the game one farm day counts as one quarter, so each chicken lays a quarter of its yearly dividend. Amazon and Tesla pay none, so they never lay.'],q:'A $50 stock pays $2 in dividends a year. What is its dividend yield?',o:['4%','2%','25%'],e:'$2 ÷ $50 = 0.04, which is 4%.'},
+ {t:'Profit, loss and average cost',p:['Your average cost is what you paid per share on average. The market list shows your gain or loss next to “Own”.','While you still hold a stock, the gain or loss is unrealised: it exists only on paper and keeps changing. When you sell, it becomes realised and is locked in.','A falling stock hasn’t cost you money until you sell, but there’s no promise it will come back either.'],q:'You bought at $40. It’s now $46 and you haven’t sold. What do you have?',o:['An unrealised gain of $6 per share','A realised gain of $6 per share','A loss'],e:'It’s unrealised because you haven’t sold yet. It can still change.'},
+ {t:'Volatility and risk',p:['Volatility is how much a price jumps around. Each chicken shows its typical daily swing and a Calm, Moderate or Wild tag.','Calm stocks like Coca-Cola often move about 1% a day. Wild ones like Tesla can move 4% or more.','Bigger swings mean bigger possible gains and bigger possible losses. Risk and reward travel together.'],q:'Which chicken usually has the biggest daily swings?',o:['Tesla','Coca-Cola','CapitaLand Integrated Commercial Trust'],e:'Tesla is tagged Wild, with a typical daily swing of around 4%.'},
+ {t:'Don’t put all your eggs in one basket',p:['Diversification means spreading money across different companies and industries, called sectors.','If one company has a terrible day, it only hurts a small part of your flock.','Banks, tech, consumer brands and property often react differently to the same news. Check the sector on each chicken.'],q:'Which flock is the most diversified?',o:['1 Apple, 1 JPMorgan, 1 Coca-Cola and 1 DBS','4 Nvidia','2 Microsoft and 2 Apple'],e:'It spreads across tech, banks and consumer stocks in two countries.'},
+ {t:'Index funds and ETFs',p:['An index tracks a group of stocks. The S&P 500 follows about 500 of the biggest US companies.','An ETF (exchange-traded fund) is a basket of investments you buy like a single stock. One share of SPY gives you a slice of all 500 companies.','That makes broad ETFs a simple way to diversify, which is why many beginners start with one.'],q:'Buying one share of SPY gives you…',o:['A slice of about 500 companies','One share of the stock exchange','A guaranteed return'],e:'An ETF holds many companies at once. No investment is guaranteed.'},
+ {t:'Fees add up',p:['Brokers often charge a fee for every order. In the game each buy or sell costs $1.','Trading a lot means paying a lot of fees, and people who trade very often tend to do worse than people who buy and hold.','Use the order size buttons to buy several shares in one order instead of many tiny orders.'],q:'You buy 10 Singtel shares one at a time instead of in one order. What happens?',o:['You pay $10 in fees instead of $1','You pay the same fees','You pay no fees'],e:'Ten separate orders means ten fees.'},
+ {t:'Ups, downs and the long run',p:['A bull market is a long stretch of rising prices. A drop of about 10% is called a correction, and 20% or more is a bear market.','Markets have always had scary drops, and broad markets have historically recovered over time. That isn’t guaranteed, and a single company can fall and never come back.','So people usually invest only money they won’t need for years, and spread it out. This game is for learning, not advice about your real money.'],q:'A fall of 20% or more from the peak is usually called…',o:['A bear market','A bull market','A dividend'],e:'Bears swipe down; bulls toss their horns up.'}
+];
+const M=[
+ {id:'bell',t:'Ring the opening bell',r:20,f:()=>st.day>1||st.phase==='open'},
+ {id:'buy',t:'Buy your first chicken',r:20,f:()=>st.x.trades>0},
+ {id:'learn1',t:'Finish your first lesson',r:20,f:()=>Object.keys(st.les).length>=1},
+ {id:'eggs',t:'Collect 10 eggs from dividends',r:30,f:()=>st.x.eggs>=10},
+ {id:'div3',t:'Own chickens from 3 different sectors',r:50,f:()=>new Set(B.filter(b=>st.b[b.id].own).map(b=>b.sec)).size>=3},
+ {id:'etf',t:'Own the S&P 500 ETF (SPY)',r:40,f:()=>st.b.SPY.own>0},
+ {id:'sg',t:'Own a Singapore stock',r:30,f:()=>B.some(b=>b.mkt==='SG'&&st.b[b.id].own)},
+ {id:'profit',t:'Sell a chicken for a profit',r:40,f:()=>st.x.profit},
+ {id:'learn5',t:'Finish 5 lessons',r:50,f:()=>Object.keys(st.les).length>=5},
+ {id:'days5',t:'Complete 5 trading days',r:60,f:()=>st.day>5},
+ {id:'grow',t:'Grow your farm 10% from trading and dividends (rewards don’t count)',r:100,f:()=>worth()-(st.x.gift||0)>=(st.x.base||1188)*1.1},
+ {id:'grad',t:'Graduate from Farm School (all 10 lessons)',r:150,f:()=>Object.keys(st.les).length>=10}
+];
+
+const $=i=>document.getElementById(i);
+const money=v=>(v<0?'-$':'$')+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const pct=v=>(v>=0?'+':'')+(v*100).toFixed(1)+'%';
+const randn=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
+const dkey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const riskOf=b=>b.vol<.013?['Calm','r1']:b.vol<.025?['Moderate','r2']:['Wild','r3'];
+function hen(c){return `<svg viewBox="0 0 64 62" aria-hidden="true"><ellipse cx="32" cy="58" rx="17" ry="3.5" fill="#000" opacity=".14"/><path d="M26 50 v6 m-3 0 h6 M38 50 v6 m-3 0 h6" stroke="#f39a2b" stroke-width="3" stroke-linecap="round" fill="none"/><path d="M13 34 Q3 26 7 16 Q12 23 18 26Z" fill="${c[2]}"/><circle cx="32" cy="34" r="20" fill="${c[0]}"/><path d="M13 38 A19 19 0 0 0 51 38 A21 18 0 0 1 13 38Z" fill="#000" opacity=".07"/><circle cx="25" cy="26" r="7" fill="#fff" opacity=".28"/><ellipse cx="17" cy="40" rx="7" ry="5" fill="${c[1]}" transform="rotate(-25 17 40)"/><ellipse cx="47" cy="40" rx="7" ry="5" fill="${c[1]}" transform="rotate(25 47 40)"/><path d="M26 15 Q26 6 31 10 Q33 3 37 9 Q42 6 40 14 Q33 17 26 15Z" fill="#ff9bb0"/><circle cx="25.5" cy="30" r="5" fill="#fff"/><circle cx="38.5" cy="30" r="5" fill="#fff"/><circle cx="26" cy="30.5" r="3.4" fill="#231a1a"/><circle cx="38" cy="30.5" r="3.4" fill="#231a1a"/><circle cx="27.2" cy="29.2" r="1.3" fill="#fff"/><circle cx="39.2" cy="29.2" r="1.3" fill="#fff"/><ellipse cx="20" cy="37" rx="3.6" ry="2.2" fill="#ff8fa3" opacity=".75"/><ellipse cx="44" cy="37" rx="3.6" ry="2.2" fill="#ff8fa3" opacity=".75"/><path d="M29 35 L32 33 L35 35 L32 38Z" fill="#ffae2b"/></svg>`}
+const EGGSVG='<svg viewBox="0 0 26 32"><ellipse cx="13" cy="18" rx="11" ry="13" fill="#fff6e3" stroke="#d6b98a" stroke-width="2"/></svg>';
+
+function fresh(keep){
+  const s={v:3,cash:1000,eggs:0,day:1,phase:'closed',t:0,ev:null,sel:'KO',speed:1,qty:1,streak:0,lastBonus:'',startWorth:0,worthHist:[],log:[],b:{},les:{},ms:{},x:{trades:0,eggs:0,profit:false,gift:0}};
+  B.forEach(b=>s.b[b.id]={p:b.p,open:b.p,own:0,cost:0,hist:[b.p],acc:0});
+  s.b.KO.own=2;s.b.KO.cost=2*s.b.KO.p;s.x.base=s.cash+s.b.KO.cost;
+  if(keep){s.x.gift=Object.keys(keep.ms||{}).reduce((a,k)=>a+(M.find(m=>m.id===k)?.r||0),0)+Object.keys(keep.les||{}).length*50;s.les=keep.les||{};s.lastBonus=keep.lastBonus||'';s.streak=keep.streak||0;s.ms=keep.ms||{}}
+  s.log.unshift({d:1,h:'Welcome to the farm! You start with $1,000 and two Coca-Cola hens.'});
+  return s;
+}
+let st,mf='ALL',nf='ALL',timer=null,hens=[];
+function worth(){return st.cash+st.eggs*EGG+B.reduce((a,b)=>a+st.b[b.id].own*st.b[b.id].p,0)}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
+function log(h){st.log.unshift({d:st.day,h});st.log=st.log.slice(0,50);renderLog()}
+function coach(t){$('coach').textContent=t}
+function toast(t){const el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('show'),2600)}
+
+/* ---------- yard ---------- */
+function syncYard(){
+  const want=[];B.forEach(b=>{for(let i=0;i<Math.min(st.b[b.id].own,3);i++)if(want.length<14)want.push(b.id)});
+  for(let i=hens.length-1;i>=0;i--){const h=hens[i];if(hens.filter(x=>x.id===h.id).length>want.filter(x=>x===h.id).length){h.el.remove();hens.splice(i,1)}}
+  want.forEach(id=>{if(hens.filter(x=>x.id===id).length<want.filter(x=>x===id).length){const b=BY[id];const el=document.createElement('div');el.className='hen';el.innerHTML=`<div class="bob" style="animation-delay:-${(Math.random()*1.4).toFixed(2)}s">${hen(b.c)}</div><span class="tag">${b.id}</span>`;const h={id,el,x:12+Math.random()*76,y:72+Math.random()*24};place(h);$('yard').appendChild(el);hens.push(h)}});
+  hens.forEach(h=>h.el.classList.toggle('sleep',st.phase!=='open'));
+  $('emptyYard').style.display=hens.length?'none':'block';
+}
+function place(h){h.el.style.left=h.x+'%';h.el.style.top=h.y+'%';h.el.style.zIndex=Math.round(h.y)}
+function wander(){hens.forEach(h=>{if(Math.random()<.4){const nx=Math.max(7,Math.min(93,h.x+(Math.random()-.5)*24));h.el.classList.toggle('l',nx<h.x);h.x=nx;h.y=Math.max(70,Math.min(97,h.y+(Math.random()-.5)*10));place(h)}})}
+function popEgg(id){const hs=hens.filter(h=>h.id===id);if(!hs.length)return;const h=hs[Math.floor(Math.random()*hs.length)];const e=document.createElement('div');e.className='pop';e.innerHTML=EGGSVG;e.style.left=h.x+'%';e.style.top=(h.y-10)+'%';h.el.classList.remove('hop');void h.el.offsetWidth;h.el.classList.add('hop');$('yard').appendChild(e);setTimeout(()=>e.remove(),1200)}
+
+/* ---------- market ---------- */
+function openMarket(){
+  if(st.phase==='open')return;
+  st.phase='open';st.t=0;st.startWorth=worth();
+  const e=EV[Math.floor(Math.random()*EV.length)];st.ev=e;
+  B.forEach(b=>{const s=st.b[b.id];if(e.gap&&e.gap[b.id]){s.p*=1+e.gap[b.id];s.hist.push(s.p)}s.open=s.p});
+  log('Opening bell! Morning headline: '+e.h);
+  coach(e.volx?'Big swings are likely today. Wild chickens can jump or drop fast. That is volatility (Lesson 6).':'Market is open! The morning headline will nudge some prices. Tap any stock in the market list to learn what the company does.');
+  run();render();save();
+}
+function run(){clearInterval(timer);if(st.phase==='open')timer=setInterval(tick,1300/st.speed)}
+function tick(){
+  const e=st.ev||{},vx=e.volx||1,rt=Math.sqrt(T);
+  const m=(e.m||0)/T*4+.0003/T+randn()*.01/rt*vx;
+  B.forEach(b=>{
+    const s=st.b[b.id],f=e.fx?(e.fx[b.id]??e.fx[b.sec]??e.fx[b.mkt]??0):0;
+    const idio=Math.sqrt(Math.max(b.vol**2-(b.beta*.01)**2,.00002))/rt;
+    s.p=Math.max(.05,s.p*Math.exp(b.beta*m+idio*vx*randn()+f/T*4));
+    s.hist.push(s.p);if(s.hist.length>240)s.hist.shift();
+    if(s.own&&b.y){s.acc+=s.own*s.p*b.y/4/T;let n=0;while(s.acc>=EGG){s.acc-=EGG;n++}if(n){st.eggs+=n;st.x.eggs+=n;popEgg(b.id)}}
+  });
+  wander();st.t++;
+  if(st.t>=T)closeMarket();
+  render();save();
+}
+function closeMarket(){
+  clearInterval(timer);
+  const w=worth(),ch=st.startWorth?(w-st.startWorth)/st.startWorth:0;
+  st.worthHist.push(Math.round(w*100)/100);if(st.worthHist.length>90)st.worthHist.shift();
+  const mv=B.map(b=>({b,r:st.b[b.id].p/st.b[b.id].open-1})).sort((a,c)=>c.r-a.r);
+  log(`Closing bell. Net worth ${money(w)} (${pct(ch)} today). Best: ${mv[0].b.name} ${pct(mv[0].r)}. Worst: ${mv[mv.length-1].b.name} ${pct(mv[mv.length-1].r)}.`);
+  coach(ch>=0?`Good day: your farm grew ${pct(ch)}. Remember, one good day says little. Investors judge over months and years.`:`Your farm dipped ${pct(ch)} today. Small daily drops are normal. Unrealised losses only become real if you sell.`);
+  st.phase='closed';st.day++;st.ev=null;
+  render();save();
+}
+function trade(id,dir){
+  if(st.phase!=='open'){toast('The market is closed. Ring the opening bell to trade.');return}
+  const s=st.b[id],b=BY[id];
+  if(dir>0){
+    const n=Math.min(st.qty,Math.floor((st.cash-FEE)/s.p));
+    if(n<1){toast('Not enough cash for a '+b.name+' share plus the $1 fee.');return}
+    st.cash-=n*s.p+FEE;s.own+=n;s.cost+=n*s.p;st.x.trades++;
+    if(n<st.qty)toast(`You could only afford ${n}.`);
+    log(`Bought ${n} ${b.name} (${b.id}) at ${money(s.p)} each, plus the $1 fee.`);
+    const hv=B.reduce((a,x)=>a+st.b[x.id].own*st.b[x.id].p,0),mine=s.own*s.p,cnt=B.reduce((a,x)=>a+st.b[x.id].own,0);
+    if(b.id==='SPY')coach('Nice! One SPY share holds a slice of about 500 companies, so it is diversified all by itself (Lesson 8).');
+    else if(cnt>=3&&mine/hv>.6)coach(`Over ${Math.round(mine/hv*100)}% of your flock is ${b.name}. If it has a bad day, your whole farm feels it. Spreading out is Lesson 7.`);
+    else if(b.id==='SPY')coach('Nice! One SPY share holds a slice of about 500 companies, so it is diversified all by itself (Lesson 8).');
+    else if(!b.y)coach(`${b.name} pays no dividend, so this chicken will never lay eggs. You only make money if the price rises.`);
+    else coach(`${b.name} pays about ${(b.y*100).toFixed(1)}% a year in dividends, so it will lay eggs while the market is open.`);
+  }else{
+    const n=Math.min(st.qty,s.own);if(!n)return;
+    const avg=s.cost/s.own,pl=(s.p-avg)*n-FEE;
+    st.cash+=n*s.p-FEE;s.cost-=avg*n;s.own-=n;if(!s.own)s.cost=0;st.x.trades++;
+    log(`Sold ${n} ${b.name} at ${money(s.p)} each. Realised ${pl>=0?'profit':'loss'} after the fee: ${money(pl)}.`);
+    if(pl>0){st.x.profit=true;coach(`You locked in a profit of ${money(pl)}. That gain is now realised (Lesson 5).`)}
+    else coach(`Selling locked in a loss of ${money(-pl)}. Remember the $1 fee counts too. Prices may recover later, or may not. That is the risk.`);
+  }
+  syncYard();render();save();
+}
+function cashEggs(){if(!st.eggs){toast('No eggs yet. Dividend payers lay while the market is open.');return}const v=st.eggs*EGG;st.cash+=v;log(`Cashed in ${st.eggs} eggs: ${money(v)} of dividends.`);toast(`+${money(v)} in dividends`);st.eggs=0;render();save()}
+
+/* ---------- missions + lessons ---------- */
+function gift(a){st.cash+=a;st.x.gift=(st.x.gift||0)+a;if(st.phase==='open')st.startWorth+=a}
+function confetti(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const cs=['#ff8fa3','#f4d35e','#6fd3b3','#6fbaf0','#d09ee8','#f5a54a'];for(let i=0;i<36;i++){const d=document.createElement('div');d.className='conf';d.style.left=Math.random()*100+'vw';d.style.background=cs[i%cs.length];d.style.animationDelay=Math.random()*.4+'s';d.style.animationDuration=1.2+Math.random()*.8+'s';document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}}
+function checkMissions(){M.forEach(m=>{if(!st.ms[m.id]&&m.f()){st.ms[m.id]=1;gift(m.r);log(`Mission complete: ${m.t}. +${money(m.r)}`);toast(`Mission complete! +${money(m.r)}`);confetti()}})}
+function renderSchool(){
+  const done=Object.keys(st.les).length;
+  $('lesBar').style.width=done/L.length*100+'%';$('sLes').textContent=done+'/'+L.length;
+  const next=L.findIndex((l,i)=>!st.les[i]);
+  $('lessons').innerHTML=L.map((l,i)=>`<button type="button" class="lc ${st.les[i]?'done':i===next?'next':''}" data-l="${i}"><span class="lh">${hen(B[(i*3)%B.length].c)}</span><span>Lesson ${i+1} · ${st.les[i]?'Done ✓':i===next?'Start here':'Open'}</span><b>${l.t}</b></button>`).join('');
+  $('missions').innerHTML=M.map(m=>`<li class="${st.ms[m.id]?'ok':''}"><i>${st.ms[m.id]?'✓':''}</i>${m.t}<em>+$${m.r}</em></li>`).join('');
+}
+let cur=-1;
+function openLesson(i){
+  cur=i;const l=L[i],order=[0,1,2].sort(()=>Math.random()-.5);
+  $('mbox').innerHTML=`<div class="k">Lesson ${i+1} of ${L.length}</div><h3 id="mT">${l.t}</h3>${l.p.map(x=>`<p>${x}</p>`).join('')}<div class="q"><b>${l.q}</b>${order.map(k=>`<button type="button" class="opt" data-o="${k}">${l.o[k]}</button>`).join('')}<div class="fb" id="fb"></div></div><div class="row2"><button type="button" class="sell" id="mClose">Close</button>${i<L.length-1?'<button type="button" class="buy" id="mNext">Next lesson</button>':''}</div>`;
+  $('modal').classList.add('show');$('mClose').focus();
+}
+function closeLesson(){$('modal').classList.remove('show');cur=-1}
+function answer(k){
+  const l=L[cur],fb=$('fb');
+  document.querySelectorAll('.opt').forEach(b=>{b.disabled=true;if(+b.dataset.o===0)b.classList.add('right');else if(+b.dataset.o===k)b.classList.add('wrong')});
+  if(k===0){fb.className='fb up';fb.textContent='Correct! '+l.e+(st.les[cur]?'':' +$50 for your farm.');if(!st.les[cur]){st.les[cur]=1;gift(50);log(`Passed Lesson ${cur+1}: ${l.t}. +$50`);confetti()}}
+  else{fb.className='fb dn';fb.textContent='Not quite. '+l.e+' Close and reopen the lesson to try again.'}
+  render();save();
+}
+
+/* ---------- exchanges + bonus ---------- */
+const EX=[{n:'New York',tz:'America/New_York',o:570,c:960},{n:'Singapore',tz:'Asia/Singapore',o:540,c:1020}];
+function exOpen(x){try{const p=new Intl.DateTimeFormat('en-US',{timeZone:x.tz,weekday:'short',hour:'numeric',minute:'numeric',hourCycle:'h23'}).formatToParts(new Date());const g=k=>p.find(q=>q.type===k).value;const mins=(+g('hour'))*60+(+g('minute'));return !['Sat','Sun'].includes(g('weekday'))&&mins>=x.o&&mins<x.c}catch(e){return false}}
+function renderChips(){$('chips').innerHTML=EX.map(x=>{const o=exOpen(x);return `<span class="chip ${o?'on':''}"><i></i>Real ${x.n} market: ${o?'open now':'closed'}</span>`}).join('')+'<span class="chip">Holidays not counted</span>'}
+function checkBonus(){
+  const today=dkey(new Date());
+  if(st.lastBonus===today){$('bonus').classList.remove('show');return}
+  const y=new Date();y.setDate(y.getDate()-1);
+  const streak=st.lastBonus===dkey(y)?st.streak+1:1,live=EX.some(exOpen),amt=(50+10*Math.min(streak,10))*(live?2:1);
+  $('bonusTxt').textContent=`Daily feed delivery: ${money(amt)} for a ${streak}-day streak${live?', doubled because a real market is open right now':''}.`;
+  $('bonus').classList.add('show');
+  $('bonusBtn').onclick=()=>{gift(amt);st.streak=streak;st.lastBonus=today;log(`Collected the daily feed delivery: ${money(amt)}.`);$('bonus').classList.remove('show');render();save()};
+}
+
+/* ---------- render ---------- */
+function spark(cv,data,col){
+  const w=cv.clientWidth,h=+cv.getAttribute('height');if(!w)return;
+  const r=devicePixelRatio||1;cv.width=w*r;cv.height=h*r;const x=cv.getContext('2d');x.scale(r,r);x.clearRect(0,0,w,h);
+  if(data.length<2)return;const mn=Math.min(...data),mx=Math.max(...data),rg=mx-mn||1;
+  x.beginPath();data.forEach((v,i)=>{const px=i/(data.length-1)*(w-4)+2,py=h-4-(v-mn)/rg*(h-8);i?x.lineTo(px,py):x.moveTo(px,py)});
+  x.strokeStyle=col;x.lineWidth=2.5;x.lineJoin='round';x.stroke();
+  x.lineTo(w-2,h);x.lineTo(2,h);x.closePath();x.globalAlpha=.12;x.fillStyle=col;x.fill();x.globalAlpha=1;
+}
+function col(v){const el=document.createElement('span');el.className=v>=0?'up':'dn';document.body.appendChild(el);const c=getComputedStyle(el).color;el.remove();return c}
+function renderInfo(){
+  const b=BY[st.sel],s=st.b[b.id],[rk,rc]=riskOf(b),first=s.hist[0],avg=s.own?s.cost/s.own:0;
+  $('info').innerHTML=`<h3>${b.name} <span style="color:var(--mute);font-size:16px">${b.id} · ${b.ex}</span></h3>
+  <p>${b.d}</p>
+  <div class="facts"><div><b>${money(s.p)}</b>Price now</div><div><b>${b.sec}</b>Sector · ${b.mkt==='SG'?'Singapore':'US'}</div><div><b>${rk}</b>Typical day ±${(b.vol*100).toFixed(1)}%</div><div><b>${b.y?'about '+(b.y*100).toFixed(1)+'%':'None'}</b>Dividend yield</div><div><b>${s.own}</b>You own${s.own?' · avg '+money(avg):''}</div></div>
+  ${s.hist.length<3?'<p style="background:var(--soft);border-radius:12px;padding:18px;text-align:center;color:var(--mute);font-weight:700">Ring the opening bell to watch this price move.</p>':'<canvas id="chart" height="120"></canvas>'}
+  <p style="font-size:13px;color:var(--mute)">Last ${s.hist.length} ticks: ${pct(s.p/first-1)}. Started from a real quote (${b.asof}).</p>`;
+  if($('chart'))spark($('chart'),s.hist,col(s.p-first));
+}
+function renderNews(){
+  const fs=[['ALL','All'],['MINE','My flock'],...[...new Set(N.flatMap(n=>n.t))].map(t=>[t,t])];
+  $('nf').innerHTML=fs.map(([k,l])=>`<button type="button" data-f="${k}" aria-pressed="${nf===k}">${l}</button>`).join('');
+  const mine=B.filter(b=>st.b[b.id].own).map(b=>b.id);
+  const list=N.filter(n=>nf==='ALL'||(nf==='MINE'?n.t.some(t=>mine.includes(t)):n.t.includes(nf)));
+  $('news').innerHTML=list.length?list.map(n=>`<li><div class="top">${n.t.map(t=>`<span class="tk">${hen(BY[t].c)}${t}</span>`).join('')}${n.t.some(t=>mine.includes(t))?'<span class="mine">In your flock</span>':''}<span class="dt ${n.s>0?'up':n.s<0?'dn':''}">${n.s>0?'▲ ':n.s<0?'▼ ':''}${esc(n.d)}</span></div><div class="h">${esc(n.h)}</div><a href="${esc(n.u)}" target="_blank" rel="noopener">${esc(n.src)} ↗</a></li>`).join(''):'<li>No news for your flock yet. Buy a few chickens, or pick another filter.</li>';
+}
+function renderRows(){
+  const open=st.phase==='open';
+  const list=B.filter(b=>mf==='ALL'||(mf==='OWN'?st.b[b.id].own:mf==='SG'||mf==='US'?b.mkt===mf:b.sec===mf));
+  $('rows').innerHTML=list.length?list.map(b=>{const s=st.b[b.id],c=s.p/s.open-1,avg=s.own?s.cost/s.own:0,pl=s.own?(s.p-avg)*s.own:0,[rk,rc]=riskOf(b);
+    return `<div class="row ${st.sel===b.id?'sel':''}" data-id="${b.id}">${hen(b.c)}<div class="nm">${esc(b.name)} <span style="color:var(--mute);font-size:13px">${b.id}</span><small>${b.sec} · ${b.mkt==='SG'?'Singapore':'US'}<span class="risk ${rc}">${rk}</span></small></div>
+    <div class="px">${money(s.p)}<small class="${c>=0?'up':'dn'}">${pct(c)}</small></div>
+    <div class="act"><span>Own ${s.own}${s.own?` · <b class="${pl>=0?'up':'dn'}">${pl>=0?'+':''}${money(pl)}</b>`:''}</span>
+    <button class="buy" type="button" data-t="${b.id}" data-d="1" ${!open||st.cash<s.p+FEE?'disabled':''}>Buy ${st.qty>1?st.qty:''}</button>
+    <button class="sell" type="button" data-t="${b.id}" data-d="-1" ${!open||!s.own?'disabled':''}>Sell</button></div></div>`}).join(''):'<p style="padding:16px;margin:0;color:var(--mute)">No chickens here yet.</p>';
+}
+const SC={Tech:'#6fbaf0',Consumer:'#f5a54a',Finance:'#2fbdbd',Fund:'#e8b820',Telecom:'#c08ae0','Real estate':'#b98f6a',Cash:'#cbbf9f'};
+function renderPf(){
+  const own=B.filter(b=>st.b[b.id].own),hv=own.reduce((a,b)=>a+st.b[b.id].own*st.b[b.id].p,0),tot=hv+st.cash+st.eggs*EGG;
+  const sec={};own.forEach(b=>sec[b.sec]=(sec[b.sec]||0)+st.b[b.id].own*st.b[b.id].p);
+  const parts=[...Object.entries(sec).sort((a,c)=>c[1]-a[1]),['Cash',st.cash+st.eggs*EGG]];
+  const C=2*Math.PI*44;let off=0;
+  $('donut').innerHTML=`<circle cx="60" cy="60" r="44" fill="none" stroke="var(--line)" stroke-width="18"/>`+parts.map(([k,v])=>{const f=tot?v/tot:0,seg=`<circle cx="60" cy="60" r="44" fill="none" stroke="${SC[k]}" stroke-width="18" stroke-dasharray="${f*C} ${C}" stroke-dashoffset="${-off*C}" transform="rotate(-90 60 60)"/>`;off+=f;return seg}).join('')+`<text x="60" y="56" text-anchor="middle" font-family="Lilita One,Impact,sans-serif" font-size="15" fill="currentColor">${own.length}</text><text x="60" y="72" text-anchor="middle" font-size="10" font-weight="800" fill="currentColor">${own.length===1?'stock':'stocks'}</text>`;
+  $('donut').style.color='var(--ink)';
+  $('legend').innerHTML=parts.filter(p=>p[1]>0).map(([k,v])=>`<li><i style="background:${SC[k]}"></i>${k} ${Math.round(v/tot*100)}%</li>`).join('');
+  const ws=Object.values(sec).map(v=>v/(hv||1)),hhi=ws.reduce((a,w)=>a+w*w,0),n=Object.keys(sec).length;
+  const score=!hv?0:Math.min(1,(1-hhi)/.8*(n>=3?1:.75)+(own.some(b=>b.id==='SPY')?.15:0));
+  const [lab,txt,c]=!hv?['Just getting started','Buy a few chickens to see your mix.','var(--line)']:score<.35?['All eggs in one basket','Most of your money sits in one sector. One bad day could hurt a lot.','var(--down)']:score<.7?['Getting there','Add a different sector to spread the risk.','#e8b820']:['Nicely spread','Your flock covers several sectors. Nice diversification!','var(--up)'];
+  $('dvLabel').textContent=lab;$('dvTxt').textContent=txt;$('dvBar').style.width=Math.max(6,score*100)+'%';$('dvBar').style.background=c;
+  $('hold').innerHTML=own.map(b=>{const s=st.b[b.id],v=s.own*s.p,pl=v-s.cost;return `<li>${hen(b.c)}<span><b>${b.id}</b> · ${s.own} share${s.own>1?'s':''} · ${money(v)}</span><span class="${pl>=0?'up':'dn'}" style="font-weight:800">${pl>=0?'+':''}${money(pl)}</span><span class="w"><div style="width:${v/tot*100}%;background:${SC[b.sec]}"></div></span></li>`}).join('');
+}
+function renderSun(){const g=$('sunG');if(!g)return;const f=st.phase==='open'?st.t/T:.5;g.setAttribute('transform',`translate(${(130+560*f)-690} ${50*(1-Math.sin(Math.PI*f))-25})`);$('scene').classList.toggle('dusk',st.phase==='open'&&f>.78)}
+function renderLog(){$('log').innerHTML=st.log.map(l=>`<li><b>Day ${l.d}</b>${esc(l.h)}</li>`).join('')}
+function render(){
+  checkMissions();
+  const open=st.phase==='open';
+  $('scene').classList.toggle('night',!open);
+  $('sCash').textContent=money(st.cash);
+  const w=worth();$('sWorth').textContent=money(w);
+  $('sWorthCh').textContent=open&&st.startWorth?'Net worth · '+pct((w-st.startWorth)/st.startWorth)+' today':'Net worth';
+  $('sDay').textContent=st.day;$('sStreak').textContent=st.streak+(st.streak===1?' day':' days');
+  const mins=570+Math.round(st.t/T*390),hh=Math.floor(mins/60);$('clock').textContent=open?`${hh>12?hh-12:hh}:${String(mins%60).padStart(2,'0')}`:'Closed';
+  $('prog').style.width=(open?st.t/T*100:0)+'%';
+  const bell=$('bell');bell.disabled=open;bell.textContent=open?'Market is open':`Ring the opening bell (day ${st.day})`;
+  $('eggs').textContent=st.eggs;$('sellEggs').textContent=st.eggs?`Cash in eggs (${money(st.eggs*EGG)})`:'Cash in eggs';
+  $('mf').innerHTML=[['ALL','All'],['OWN','My flock'],['Tech','Tech'],['Consumer','Consumer'],['Finance','Banks'],['US','US'],['SG','Singapore']].map(([k,l])=>`<button type="button" data-m="${k}" aria-pressed="${mf===k}">${l}</button>`).join('');
+  $('qty').innerHTML=[1,5,10,25].map(q=>`<button type="button" data-q="${q}" aria-pressed="${st.qty===q}">${q}</button>`).join('');
+  renderRows();
+  $('tape').innerHTML=B.map(b=>{const s=st.b[b.id],c=s.p/s.open-1;return `<s>${b.id} ${s.p.toFixed(2)} <span style="color:${c>=0?'#6cf09a':'#ff7f70'}">${c>=0?'▲':'▼'}${Math.abs(c*100).toFixed(1)}%</span></s>`}).join('');
+  syncYard();renderInfo();renderSchool();renderPf();renderSun();
+  const wh=st.worthHist;spark($('worth'),wh.length?[st.x.base||1188,...wh]:[st.x.base||1188],col(wh.length?wh[wh.length-1]-(st.x.base||1188):0));
+  if(nf==='MINE')renderNews();
+  $('wEmpty').style.display=wh.length?'none':'block';$('worth').style.display=wh.length?'block':'none';
+}
+function renderSync(){$('syncRows').innerHTML=B.map(b=>`<label>${b.id} <span style="font-weight:400;color:var(--mute)">${esc(b.asof)}</span><input type="number" step="0.01" min="0.05" id="sy-${b.id}" value="${st.b[b.id].p.toFixed(2)}"></label>`).join('')}
+function applySync(){const ch=[];B.forEach(b=>{const v=parseFloat($('sy-'+b.id).value),s=st.b[b.id];if(v>0&&Math.abs(v-s.p)>.004){s.p=v;s.open=v;s.hist.push(v);ch.push(b.id+' '+money(v))}});log(ch.length?'Real prices applied: '+ch.join(', ')+'.':'No price changes to apply.');render();save()}
+
+/* ---------- boot ---------- */
+function start(data){
+  let s=data&&data.v===3?data:null;
+  if(!s){try{const r=localStorage.getItem(KEY);if(r)s=JSON.parse(r)}catch(e){}}
+  st=s&&s.v===3?s:fresh();
+  B.forEach(b=>{if(!st.b[b.id])st.b[b.id]={p:b.p,open:b.p,own:0,cost:0,hist:[b.p],acc:0}});
+  window.claude?.hot?.snapshot?.(()=>st);
+  $('coachHen').innerHTML=hen(['#fff1a8','#f7d85c','#d4ac1c']);$('logoHen').innerHTML=hen(['#fff1a8','#f7d85c','#d4ac1c']);
+  $('rows').addEventListener('click',e=>{const t=e.target.closest('button[data-t]');if(t){trade(t.dataset.t,+t.dataset.d);return}const r=e.target.closest('.row');if(r){st.sel=r.dataset.id;render()}});
+  $('mf').addEventListener('click',e=>{const t=e.target.closest('button[data-m]');if(t){mf=t.dataset.m;render()}});
+  $('qty').addEventListener('click',e=>{const t=e.target.closest('button[data-q]');if(t){st.qty=+t.dataset.q;render();save()}});
+  $('nf').addEventListener('click',e=>{const t=e.target.closest('button[data-f]');if(t){nf=t.dataset.f;renderNews()}});
+  $('lessons').addEventListener('click',e=>{const t=e.target.closest('button[data-l]');if(t)openLesson(+t.dataset.l)});
+  $('mbox').addEventListener('click',e=>{const o=e.target.closest('button[data-o]');if(o){answer(+o.dataset.o);return}if(e.target.id==='mClose')closeLesson();if(e.target.id==='mNext')openLesson(cur+1)});
+  $('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeLesson()});
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&cur>=0)closeLesson()});
+  $('bell').onclick=openMarket;$('sellEggs').onclick=cashEggs;$('syncBtn').onclick=applySync;
+  $('syncBox').addEventListener('toggle',()=>{if($('syncBox').open)renderSync()});
+  const sp=v=>{st.speed=v;$('sp1').setAttribute('aria-pressed',v===1);$('sp3').setAttribute('aria-pressed',v===3);run();save()};
+  $('sp1').onclick=()=>sp(1);$('sp3').onclick=()=>sp(3);
+  $('reset').onclick=()=>{$('confirmReset').style.display='block'};
+  $('resetNo').onclick=()=>{$('confirmReset').style.display='none'};
+  $('resetYes').onclick=()=>{clearInterval(timer);hens.forEach(h=>h.el.remove());hens=[];st=fresh(st);$('confirmReset').style.display='none';render();renderLog();renderNews();save()};
+  addEventListener('claude:export',e=>e.detail?.setRows?.('#news',N.map(n=>({Stocks:n.t.join(', '),Date:n.d,Headline:n.h,Source:n.src,Link:n.u}))));
+  sp(st.speed||1);
+  renderChips();setInterval(renderChips,60000);
+  setInterval(()=>{if(st.phase!=='open')hens.forEach(h=>{if(Math.random()<.15){h.x=Math.max(7,Math.min(93,h.x+(Math.random()-.5)*6));place(h)}});else wander()},3000);
+  checkBonus();renderLog();render();renderNews();run();
+  const ro=new ResizeObserver(()=>{renderInfo();const wh=st.worthHist;spark($('worth'),wh.length?[st.x.base||1188,...wh]:[st.x.base||1188],col(wh.length?wh[wh.length-1]-(st.x.base||1188):0))});ro.observe($('worth'));
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
